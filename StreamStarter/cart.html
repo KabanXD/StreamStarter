@@ -1,0 +1,861 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Корзина — StreamStarter</title>
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="cart.css" />
+</head>
+<body>
+  <!-- Обновлённая шапка -->
+  <header class="site-header">
+    <div class="container header-inner">
+      <div class="brand">
+        <div class="logo">$$</div>
+        <div class="brand-text">
+          <div class="brand-title">StreamStarter</div>
+          <div class="brand-sub">Стерим и стримьте</div>
+        </div>
+      </div>
+      <nav class="main-nav" id="mainNav">
+        <a href="index.html">Главная</a>
+        <a href="catalog.html">Каталог</a>
+        <a href="blog.html">Блог</a>
+        <a href="support.html">Поддержка</a>
+      </nav>
+      <div class="actions">
+        <button class="bot-btn">Открыть бота</button>
+        <a class="catalog-btn" href="catalog.html">Каталог</a>
+        <button class="icon-btn cart-head-btn" id="cartBtn" aria-label="Корзина">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M6 6h15l-1.5 9h-12L4 2H2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <span class="cart-count" id="cartCount" hidden>0</span>
+        </button>
+        <button class="menu-toggle" id="menuToggle">☰</button>
+      </div>
+    </div>
+    <div id="mobileMenu" class="mobile-menu" aria-hidden="true">
+      <a href="index.html">Главная</a>
+      <a href="catalog.html">Каталог</a>
+      <a href="blog.html">Блог</a>
+      <a href="support.html">Поддержка</a>
+      <div class="mobile-cta">
+        <button class="bot-btn full">Открыть бота</button>
+        <button class="ghost-btn full">Войти</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="site-main container cart-page" style="padding:36px 16px;">
+    <div class="cart-topbar">
+      <div>
+        <h1 class="section-title">Корзина</h1>
+        <p class="muted cart-lead">Проверьте состав заказа, выберите доставку и оформите покупку.</p>
+      </div>
+      <a href="catalog.html" class="cta ghost cart-back-btn">Вернуться в каталог</a>
+    </div>
+
+    <div id="orderSuccess" class="success-banner panel" hidden>
+      <div class="success-title">Заказ оформлен</div>
+      <div class="success-text" id="successText">Спасибо за заказ.</div>
+      <div class="success-actions">
+        <a href="catalog.html" class="cta primary">Продолжить покупки</a>
+        <button type="button" class="cta ghost" id="closeSuccessBtn">Закрыть</button>
+      </div>
+    </div>
+
+    <div class="cart-grid" id="cartGrid">
+      <section class="cart-items" aria-label="Список товаров в корзине">
+        <div class="cart-header">
+          <div>Товары</div>
+          <div class="cart-actions muted">Управление</div>
+        </div>
+
+        <div id="cartList" class="cart-list" role="list"></div>
+
+        <div class="cart-empty-slate panel" id="emptySuggest" hidden>
+          <h2>Ваша корзина пуста</h2>
+          <p class="muted">
+            Посмотрите наши <a href="catalog.html" class="link-accent">товары</a> и добавьте понравившееся.
+          </p>
+          <a href="catalog.html" class="cta primary" style="display:inline-flex; margin-top:12px;">Перейти в каталог</a>
+        </div>
+      </section>
+
+      <aside class="order-summary" aria-label="Сводка заказа и оформление">
+        <div class="summary-card panel">
+          <h3>Сводка заказа</h3>
+
+          <div class="summary-row">
+            <div>Товары</div>
+            <div id="summaryItems">0</div>
+          </div>
+
+          <div class="summary-row">
+            <div>Доступные</div>
+            <div id="summaryAvailable">0</div>
+          </div>
+
+          <div class="summary-row">
+            <div>Недоступные</div>
+            <div id="summaryUnavailable">0</div>
+          </div>
+
+          <div class="summary-row">
+            <div>Промокод</div>
+            <div class="promo-status" id="promoStatus">Не применён</div>
+          </div>
+
+          <div class="promo-box">
+            <input id="promoInput" type="text" placeholder="Промокод" autocomplete="off" />
+            <button type="button" class="icon-btn promo-btn" id="promoApplyBtn">Применить</button>
+          </div>
+
+          <div class="summary-row">
+            <div>Скидка</div>
+            <div class="summary-price" id="summaryDiscount">0 ₽</div>
+          </div>
+
+          <div class="summary-row">
+            <div>Доставка</div>
+            <div class="summary-price" id="summaryDelivery">0 ₽</div>
+          </div>
+
+          <div class="summary-row total">
+            <div>Итого</div>
+            <div class="price-large" id="summaryTotal">0 ₽</div>
+          </div>
+
+          <div class="summary-note muted" id="summaryNote">
+            Оформление доступно только для товаров в наличии.
+          </div>
+
+          <button class="cta primary full" id="submitFromSummary" type="submit" form="checkoutForm" disabled>
+            Оформить заказ
+          </button>
+        </div>
+
+        <form class="checkout-form panel" id="checkoutForm" aria-label="Форма оформления заказа">
+          <h3>Данные покупателя</h3>
+
+          <label for="fio" class="sr-only">ФИО</label>
+          <input id="fio" name="fio" placeholder="ФИО" required autocomplete="name">
+
+          <label for="phone" class="sr-only">Телефон</label>
+          <input id="phone" name="phone" type="tel" placeholder="+7 (___) ___-__-__" required autocomplete="tel">
+
+          <label for="email" class="sr-only">Email</label>
+          <input id="email" name="email" type="email" placeholder="email@example.com" required autocomplete="email">
+
+          <label for="address" class="sr-only">Адрес доставки</label>
+          <textarea id="address" name="address" placeholder="Адрес доставки" rows="3"></textarea>
+
+          <h4 style="margin-top:12px">Доставка</h4>
+          <label class="radio">
+            <input type="radio" name="delivery" value="courier" checked>
+            Доставка курьером — 299 ₽
+          </label>
+          <label class="radio">
+            <input type="radio" name="delivery" value="pickup">
+            Самовывоз — бесплатно
+          </label>
+
+          <h4 style="margin-top:12px">Оплата</h4>
+          <label class="radio">
+            <input type="radio" name="pay" value="card" checked>
+            Онлайн картой
+          </label>
+          <label class="radio">
+            <input type="radio" name="pay" value="cash">
+            Наличными при получении
+          </label>
+
+          <div class="form-actions">
+            <button type="submit" class="cta primary full" id="submitOrderBtn">Подтвердить и оплатить</button>
+            <button type="button" class="cta ghost full" id="clearCartBtn">Очистить корзину</button>
+          </div>
+
+          <div class="muted note" style="margin-top:10px;font-size:13px">
+            Нажимая «Подтвердить», вы принимаете условия доставки и возврата.
+          </div>
+
+          <div class="form-message" id="formMessage" role="status" aria-live="polite" hidden></div>
+        </form>
+      </aside>
+    </div>
+  </main>
+
+  <!-- Обновлённый футер -->
+  <footer class="site-footer">
+    <div class="container footer-container">
+      <div class="footer-grid">
+        <div class="footer-col">
+          <h4>Товары</h4>
+          <ul>
+            <li><a href="catalog.html?cat=keyboards">Клавиатуры</a></li>
+            <li><a href="catalog.html?cat=mice">Мышки</a></li>
+            <li><a href="catalog.html?cat=cameras">Камеры</a></li>
+            <li><a href="catalog.html?cat=light">Свет</a></li>
+            <li><a href="catalog.html?cat=microphones">Микрофоны</a></li>
+            <li><a href="catalog.html">Все товары</a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h4>Поддержка</h4>
+          <ul>
+            <li><a href="support.html">База знаний</a></li>
+            <li><a href="support.html#faq">Частые вопросы</a></li>
+            <li><a href="blog.html">Гайды</a></li>
+            <li><a href="#">Связаться с нами</a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h4>Компания</h4>
+          <ul>
+            <li><a href="index.html#about">О нас</a></li>
+            <li><a href="blog.html">Блог</a></li>
+            <li><a href="#">Вакансии</a></li>
+            <li><a href="#">Партнёрам</a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h4>Правовая информация</h4>
+          <ul>
+            <li><a href="#">Политика конфиденциальности</a></li>
+            <li><a href="#">Пользовательское соглашение</a></li>
+            <li><a href="#">Оферта</a></li>
+            <li><a href="#">Cookies</a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <p class="footer-slogan">Стримьте с лучшим оборудованием. Ваш путь к идеальному стриму начинается здесь.</p>
+        <p class="footer-copyright">© 2025 StreamStarter. Все права защищены.</p>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      const STORAGE = {
+        cart: 'cart',
+        orders: 'ss_orders',
+        lastOrder: 'ss_last_order'
+      };
+
+      let PRODUCTS = [];
+      let state = {
+        cart: [],
+        promoCode: '',
+        delivery: 'courier',
+        payment: 'card'
+      };
+
+      const cartBtn = document.getElementById('cartBtn');
+      const cartCountEl = document.getElementById('cartCount');
+      const cartList = document.getElementById('cartList');
+      const emptySuggest = document.getElementById('emptySuggest');
+      const cartGrid = document.getElementById('cartGrid');
+
+      const summaryItems = document.getElementById('summaryItems');
+      const summaryAvailable = document.getElementById('summaryAvailable');
+      const summaryUnavailable = document.getElementById('summaryUnavailable');
+      const summaryDiscount = document.getElementById('summaryDiscount');
+      const summaryDelivery = document.getElementById('summaryDelivery');
+      const summaryTotal = document.getElementById('summaryTotal');
+      const summaryNote = document.getElementById('summaryNote');
+      const promoInput = document.getElementById('promoInput');
+      const promoApplyBtn = document.getElementById('promoApplyBtn');
+      const promoStatus = document.getElementById('promoStatus');
+
+      const checkoutForm = document.getElementById('checkoutForm');
+      const submitOrderBtn = document.getElementById('submitOrderBtn');
+      const submitFromSummary = document.getElementById('submitFromSummary');
+      const clearCartBtn = document.getElementById('clearCartBtn');
+      const formMessage = document.getElementById('formMessage');
+
+      const addressInput = document.getElementById('address');
+
+      const orderSuccess = document.getElementById('orderSuccess');
+      const successText = document.getElementById('successText');
+      const closeSuccessBtn = document.getElementById('closeSuccessBtn');
+
+      function escapeHtml(s) {
+        if (s == null) return '';
+        return String(s).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+      }
+
+      function escapeAttr(s) {
+        return escapeHtml(s).replace(/"/g, '&quot;');
+      }
+
+      function formatPrice(value) {
+        const n = Number(value) || 0;
+        return `${Math.round(n).toLocaleString('ru-RU')} ₽`;
+      }
+
+      function parseQty(value) {
+        const n = Number(value);
+        if (!Number.isFinite(n) || n < 1) return 1;
+        return Math.max(1, Math.floor(n));
+      }
+
+      function normalizeProduct(p) {
+        return {
+          ...p,
+          id: Number(p.id),
+          price: Number(p.price) || 0,
+          available: p.available !== false,
+          stock: p.stock == null ? null : Number(p.stock),
+          name: p.name || 'Товар',
+          brand: p.brand || '',
+          category: p.category || '',
+          desc: p.desc || p.description || '',
+          thumb: p.thumb || p.image || (Array.isArray(p.images) ? p.images[0] : '') || 'placeholder.png'
+        };
+      }
+
+      function isAvailable(product) {
+        if (!product) return false;
+        if (product.available === false) return false;
+        if (product.stock !== null && Number(product.stock) <= 0) return false;
+        return true;
+      }
+
+      function readCart() {
+        try {
+          const raw = JSON.parse(localStorage.getItem(STORAGE.cart) || '[]');
+          if (!Array.isArray(raw)) return [];
+          return raw
+            .filter(item => item && item.id != null)
+            .map(item => ({
+              id: Number(item.id),
+              qty: parseQty(item.qty)
+            }));
+        } catch (e) {
+          return [];
+        }
+      }
+
+      function saveCart(cart) {
+        const safe = Array.isArray(cart)
+          ? cart.filter(item => item && item.id != null).map(item => ({
+              id: Number(item.id),
+              qty: parseQty(item.qty)
+            }))
+          : [];
+
+        localStorage.setItem(STORAGE.cart, JSON.stringify(safe));
+        state.cart = safe;
+        try { localStorage.setItem('__last_cart_update__', String(Date.now())); } catch (e) {}
+        window.dispatchEvent(new Event('cart-updated'));
+        render();
+      }
+
+      function readOrders() {
+        try {
+          const raw = JSON.parse(localStorage.getItem(STORAGE.orders) || '[]');
+          return Array.isArray(raw) ? raw : [];
+        } catch (e) {
+          return [];
+        }
+      }
+
+      function saveOrder(order) {
+        const orders = readOrders();
+        orders.unshift(order);
+        localStorage.setItem(STORAGE.orders, JSON.stringify(orders));
+        localStorage.setItem(STORAGE.lastOrder, JSON.stringify(order));
+      }
+
+      async function loadProductsFromApi() {
+        try {
+          const r = await fetch('/api/products', { cache: 'no-store' });
+          if (!r.ok) return null;
+          const data = await r.json();
+          if (!Array.isArray(data)) return null;
+          return data.map(normalizeProduct);
+        } catch (e) {
+          return null;
+        }
+      }
+
+      async function loadProductsFromJson() {
+        try {
+          const r = await fetch('products.json', { cache: 'no-store' });
+          if (!r.ok) return null;
+          const data = await r.json();
+          if (!Array.isArray(data)) return null;
+          return data.map(normalizeProduct);
+        } catch (e) {
+          return null;
+        }
+      }
+
+      function loadCustomProducts() {
+        try {
+          const raw = JSON.parse(localStorage.getItem('custom_products') || '[]');
+          return Array.isArray(raw) ? raw.map(normalizeProduct) : [];
+        } catch (e) {
+          return [];
+        }
+      }
+
+      function mergeProducts(base) {
+        const map = new Map();
+        (base || []).map(normalizeProduct).forEach(p => map.set(Number(p.id), p));
+        loadCustomProducts().forEach(p => map.set(Number(p.id), p));
+        return Array.from(map.values());
+      }
+
+      async function loadProductsOnce() {
+        if (Array.isArray(window.PRODUCTS) && window.PRODUCTS.length) {
+          PRODUCTS = mergeProducts(window.PRODUCTS);
+          window.PRODUCTS = PRODUCTS;
+          return PRODUCTS;
+        }
+
+        const api = await loadProductsFromApi();
+        if (Array.isArray(api) && api.length) {
+          PRODUCTS = mergeProducts(api);
+          window.PRODUCTS = PRODUCTS;
+          return PRODUCTS;
+        }
+
+        const json = await loadProductsFromJson();
+        if (Array.isArray(json) && json.length) {
+          PRODUCTS = mergeProducts(json);
+          window.PRODUCTS = PRODUCTS;
+          return PRODUCTS;
+        }
+
+        PRODUCTS = mergeProducts([
+          {"id":201,"name":"RK-Compact Pro","price":7490,"category":"keyboards","brand":"ProGamer","thumb":"prod-keyboard-01.png","available":true,"desc":"Механическая RGB клавиатура 75%."},
+          {"id":213,"name":"BeatStudio 7","price":10990,"category":"headphones","brand":"ProGamer","thumb":"prod-headphones-01.png","available":false,"desc":"Закрытые наушники с микрофоном."},
+          {"id":205,"name":"StreamCam 4K","price":29990,"category":"cameras","brand":"Beamline","thumb":"prod-camera-01.png","available":true,"desc":"4K@60fps, автофокус."}
+        ]);
+        window.PRODUCTS = PRODUCTS;
+        return PRODUCTS;
+      }
+
+      function getProductById(id) {
+        const list = Array.isArray(window.PRODUCTS) ? window.PRODUCTS : PRODUCTS;
+        return (list || []).find(p => Number(p.id) === Number(id)) || null;
+      }
+
+      function getCartLines() {
+        return state.cart.map(item => {
+          const product = getProductById(item.id);
+          const qty = parseQty(item.qty);
+          const available = isAvailable(product);
+          const price = available ? (Number(product?.price) || 0) : 0;
+          const lineTotal = price * qty;
+
+          return {
+            id: Number(item.id),
+            qty,
+            product,
+            available,
+            price,
+            lineTotal
+          };
+        });
+      }
+
+      function getDeliveryCost() {
+        return state.delivery === 'pickup' ? 0 : 299;
+      }
+
+      function getPromoDiscount(subtotal) {
+        const code = String(state.promoCode || '').trim().toUpperCase();
+        if (!code) return 0;
+
+        if (code === 'START5') return subtotal * 0.05;
+        if (code === 'START10') return subtotal * 0.10;
+        if (code === 'NEW500') return Math.min(500, subtotal);
+
+        return 0;
+      }
+
+      function getPromoLabel() {
+        const code = String(state.promoCode || '').trim().toUpperCase();
+        if (!code) return 'Не применён';
+        const subtotal = getTotals().availableSubtotal;
+        const discount = getPromoDiscount(subtotal);
+        if (discount > 0) return `${code} · -${formatPrice(discount)}`;
+        return `${code} · не найден`;
+      }
+
+      function getTotals() {
+        const lines = getCartLines();
+        const itemsCount = lines.reduce((sum, line) => sum + line.qty, 0);
+        const availableCount = lines.filter(line => line.available).reduce((sum, line) => sum + line.qty, 0);
+        const unavailableCount = lines.filter(line => !line.available).reduce((sum, line) => sum + line.qty, 0);
+        const availableSubtotal = lines.filter(line => line.available).reduce((sum, line) => sum + line.lineTotal, 0);
+        const discount = getPromoDiscount(availableSubtotal);
+        const delivery = getDeliveryCost();
+        const total = Math.max(0, availableSubtotal - discount + delivery);
+
+        return {
+          lines,
+          itemsCount,
+          availableCount,
+          unavailableCount,
+          availableSubtotal,
+          discount,
+          delivery,
+          total
+        };
+      }
+
+      function setMessage(text, type = 'info') {
+        if (!text) {
+          formMessage.hidden = true;
+          formMessage.textContent = '';
+          formMessage.className = 'form-message';
+          return;
+        }
+        formMessage.hidden = false;
+        formMessage.textContent = text;
+        formMessage.className = `form-message ${type}`;
+      }
+
+      function showSuccess(order) {
+        const count = order.items.reduce((sum, item) => sum + item.qty, 0);
+        successText.textContent = `Заказ ${order.id} на ${count} товар(ов) оформлен. Сумма: ${formatPrice(order.totals.total)}.`;
+        orderSuccess.hidden = false;
+        orderSuccess.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+
+      function hideSuccess() {
+        orderSuccess.hidden = true;
+      }
+
+      function renderCartItems() {
+        const totals = getTotals();
+        cartList.innerHTML = '';
+
+        if (!state.cart.length) {
+          emptySuggest.hidden = false;
+          cartGrid.classList.add('cart-grid-empty');
+          return;
+        }
+
+        emptySuggest.hidden = true;
+        cartGrid.classList.remove('cart-grid-empty');
+
+        totals.lines.forEach(line => {
+          const p = line.product || {};
+          const unavailable = !line.available;
+          const title = p.name || `Товар ${line.id}`;
+          const brand = p.brand || '—';
+          const category = p.category || '—';
+          const thumb = p.thumb || 'placeholder.png';
+
+          const article = document.createElement('article');
+          article.className = `cart-item${unavailable ? ' unavailable' : ''}`;
+          article.setAttribute('role', 'listitem');
+          article.dataset.id = line.id;
+
+          article.innerHTML = `
+            <a href="product.html?id=${encodeURIComponent(line.id)}" class="cart-thumb" aria-label="${escapeAttr(title)}">
+              <img src="${escapeAttr(thumb)}" alt="${escapeAttr(title)}" loading="lazy" onerror="this.src='placeholder.png'"/>
+            </a>
+
+            <div class="cart-meta">
+              <a href="product.html?id=${encodeURIComponent(line.id)}" class="cart-title">${escapeHtml(title)}</a>
+              <div class="muted cart-sub">${escapeHtml(brand)} · ${escapeHtml(category)}</div>
+              <div class="cart-desc muted">${escapeHtml(p.desc || '')}</div>
+
+              <div class="cart-controls">
+                <div class="qty">
+                  <button class="icon-btn qty-btn dec-btn" data-id="${line.id}" aria-label="Уменьшить количество" ${unavailable ? 'disabled' : ''}>−</button>
+                  <input class="qty-input" data-id="${line.id}" type="number" min="1" step="1" value="${line.qty}" aria-label="Количество товара" ${unavailable ? 'disabled' : ''}>
+                  <button class="icon-btn qty-btn inc-btn" data-id="${line.id}" aria-label="Увеличить количество" ${unavailable ? 'disabled' : ''}>＋</button>
+                </div>
+
+                <div class="price ${unavailable ? 'muted' : ''}">
+                  ${unavailable ? 'Нет в наличии' : formatPrice(line.price * line.qty)}
+                </div>
+              </div>
+            </div>
+
+            <div class="cart-item-actions">
+              <button type="button" class="icon-btn small remove-btn" data-id="${line.id}" aria-label="Убрать из корзины">Удалить</button>
+            </div>
+          `;
+
+          cartList.appendChild(article);
+        });
+
+        summaryItems.textContent = totals.itemsCount.toString();
+        summaryAvailable.textContent = totals.availableCount.toString();
+        summaryUnavailable.textContent = totals.unavailableCount.toString();
+        summaryDiscount.textContent = totals.discount > 0 ? `− ${formatPrice(totals.discount)}` : formatPrice(0);
+        summaryDelivery.textContent = formatPrice(totals.delivery);
+        summaryTotal.textContent = formatPrice(totals.total);
+        promoStatus.textContent = getPromoLabel();
+
+        if (totals.unavailableCount > 0) {
+          summaryNote.textContent = 'В корзине есть товары без наличия. Удалите их, чтобы оформить заказ.';
+          summaryNote.className = 'summary-note warning';
+        } else {
+          summaryNote.textContent = totals.availableCount > 0
+            ? 'Оформление доступно. Проверьте данные перед подтверждением.'
+            : 'Корзина пустая или все товары недоступны.';
+          summaryNote.className = 'summary-note muted';
+        }
+
+        const canCheckout = totals.availableCount > 0 && totals.unavailableCount === 0;
+        submitOrderBtn.disabled = !canCheckout;
+        submitFromSummary.disabled = !canCheckout;
+
+        const qty = totals.itemsCount;
+        if (qty > 0) {
+          cartCountEl.hidden = false;
+          cartCountEl.textContent = String(qty);
+        } else {
+          cartCountEl.hidden = true;
+        }
+      }
+
+      function render() {
+        state.cart = readCart();
+        renderCartItems();
+      }
+
+      function addOne(id) {
+        const cart = readCart();
+        const found = cart.find(item => Number(item.id) === Number(id));
+        if (found) found.qty = parseQty(found.qty) + 1;
+        else cart.push({ id: Number(id), qty: 1 });
+        saveCart(cart);
+      }
+
+      function decOne(id) {
+        const cart = readCart();
+        const found = cart.find(item => Number(item.id) === Number(id));
+        if (!found) return;
+        if (parseQty(found.qty) > 1) {
+          found.qty = parseQty(found.qty) - 1;
+          saveCart(cart);
+        }
+      }
+
+      function setQty(id, qty) {
+        const cart = readCart();
+        const found = cart.find(item => Number(item.id) === Number(id));
+        if (!found) return;
+        found.qty = parseQty(qty);
+        saveCart(cart);
+      }
+
+      function removeItem(id) {
+        const cart = readCart().filter(item => Number(item.id) !== Number(id));
+        saveCart(cart);
+      }
+
+      function clearCart() {
+        saveCart([]);
+      }
+
+      function buildOrder(formData, totals) {
+        const lines = totals.lines
+          .filter(line => line.available)
+          .map(line => ({
+            id: line.id,
+            name: line.product?.name || `Товар ${line.id}`,
+            qty: line.qty,
+            price: line.product?.price || 0,
+            sum: line.lineTotal
+          }));
+
+        const orderId = `SS-${Date.now().toString(36).toUpperCase()}`;
+
+        return {
+          id: orderId,
+          createdAt: new Date().toISOString(),
+          status: 'new',
+          customer: {
+            fio: String(formData.get('fio') || '').trim(),
+            phone: String(formData.get('phone') || '').trim(),
+            email: String(formData.get('email') || '').trim(),
+            address: String(formData.get('address') || '').trim()
+          },
+          delivery: {
+            type: String(formData.get('delivery') || 'courier'),
+            cost: totals.delivery
+          },
+          payment: String(formData.get('pay') || 'card'),
+          promoCode: String(state.promoCode || '').trim().toUpperCase(),
+          items: lines,
+          totals: {
+            subtotal: totals.availableSubtotal,
+            discount: totals.discount,
+            delivery: totals.delivery,
+            total: totals.total
+          }
+        };
+      }
+
+      cartList.addEventListener('click', (e) => {
+        const btn = e.target.closest('button');
+        if (!btn) return;
+
+        const id = Number(btn.dataset.id);
+        if (!id) return;
+
+        if (btn.classList.contains('inc-btn')) {
+          addOne(id);
+          return;
+        }
+
+        if (btn.classList.contains('dec-btn')) {
+          decOne(id);
+          return;
+        }
+
+        if (btn.classList.contains('remove-btn')) {
+          removeItem(id);
+          return;
+        }
+      });
+
+      cartList.addEventListener('change', (e) => {
+        const input = e.target.closest('.qty-input');
+        if (!input) return;
+        const id = Number(input.dataset.id);
+        setQty(id, input.value);
+      });
+
+      promoApplyBtn.addEventListener('click', () => {
+        state.promoCode = String(promoInput.value || '').trim().toUpperCase();
+        render();
+      });
+
+      promoInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          state.promoCode = String(promoInput.value || '').trim().toUpperCase();
+          render();
+        }
+      });
+
+      checkoutForm.addEventListener('change', () => {
+        state.delivery = checkoutForm.querySelector('input[name="delivery"]:checked')?.value || 'courier';
+        state.payment = checkoutForm.querySelector('input[name="pay"]:checked')?.value || 'card';
+        render();
+      });
+
+      clearCartBtn.addEventListener('click', () => {
+        if (!state.cart.length) return;
+        const ok = confirm('Очистить корзину полностью?');
+        if (!ok) return;
+        clearCart();
+        setMessage('Корзина очищена.', 'info');
+      });
+
+      closeSuccessBtn.addEventListener('click', () => {
+        hideSuccess();
+      });
+
+      checkoutForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        setMessage('');
+
+        const totals = getTotals();
+
+        if (!state.cart.length || totals.availableCount === 0) {
+          setMessage('Корзина пуста или в ней нет доступных товаров.', 'error');
+          return;
+        }
+
+        if (totals.unavailableCount > 0) {
+          setMessage('Сначала удалите товары, которых нет в наличии.', 'error');
+          return;
+        }
+
+        if (!checkoutForm.reportValidity()) return;
+
+        const deliveryType = checkoutForm.querySelector('input[name="delivery"]:checked')?.value || 'courier';
+        const addressValue = String(addressInput.value || '').trim();
+
+        if (deliveryType === 'courier' && !addressValue) {
+          addressInput.focus();
+          setMessage('Для курьерской доставки укажите адрес.', 'error');
+          return;
+        }
+
+        const formData = new FormData(checkoutForm);
+        const order = buildOrder(formData, totals);
+
+        saveOrder(order);
+        clearCart();
+
+        checkoutForm.reset();
+        state.promoCode = '';
+        promoInput.value = '';
+        state.delivery = 'courier';
+        state.payment = 'card';
+        setMessage('Заказ успешно сохранён.', 'success');
+        showSuccess(order);
+      });
+
+      window.addEventListener('storage', (e) => {
+        if (e.key === STORAGE.cart || e.key === '__last_cart_update__') {
+          state.cart = readCart();
+          render();
+        }
+        if (e.key === 'custom_products' || e.key === '__products_last_update__') {
+          loadProductsOnce().then(render);
+        }
+      });
+
+      window.addEventListener('cart-updated', () => {
+        state.cart = readCart();
+        render();
+      });
+
+      window.addEventListener('products:updated', () => {
+        loadProductsOnce().then(render);
+      });
+
+      // Мобильное меню
+      const menuToggle = document.getElementById('menuToggle');
+      const mobileMenu = document.getElementById('mobileMenu');
+      menuToggle && menuToggle.addEventListener('click', () => {
+        const isHidden = mobileMenu.getAttribute('aria-hidden') !== 'false';
+        mobileMenu.style.display = isHidden ? 'block' : 'none';
+        mobileMenu.setAttribute('aria-hidden', String(!isHidden));
+      });
+
+      async function boot() {
+        await loadProductsOnce();
+        state.cart = readCart();
+
+        const cartQty = state.cart.reduce((sum, item) => sum + parseQty(item.qty), 0);
+        if (cartQty > 0) {
+          cartCountEl.hidden = false;
+          cartCountEl.textContent = String(cartQty);
+        } else {
+          cartCountEl.hidden = true;
+        }
+
+        render();
+      }
+
+      window.addToCart = function (id, qty = 1) {
+        const cart = readCart();
+        const found = cart.find(item => Number(item.id) === Number(id));
+        if (found) found.qty = parseQty(found.qty) + parseQty(qty);
+        else cart.push({ id: Number(id), qty: parseQty(qty) });
+        saveCart(cart);
+      };
+
+      boot();
+    })();
+  </script>
+</body>
+</html>

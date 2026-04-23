@@ -1,0 +1,662 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Admin — Управление товарами</title>
+
+  <style>
+    :root{
+      --bg: #0b0710;
+      --panel: #0b0b0d;
+      --muted: #9aa0a6;
+      --text: #eaeaf6;
+      --accent: #9146ff;
+      --accent-2: #7f4cff;
+    }
+    *{box-sizing:border-box}
+    body{font-family:Inter,system-ui,Arial;background:linear-gradient(180deg,#241c38,#000);color:var(--text);margin:0;padding:24px}
+    .container{max-width:1100px;margin:0 auto}
+    h1{margin:0 0 18px 0}
+    .panel{background:var(--panel);padding:16px;border-radius:12px;border:1px solid rgba(255,255,255,0.03);margin-bottom:16px}
+    label{display:block;font-weight:600;margin-bottom:6px}
+    input[type="text"], input[type="number"], textarea, .select-wrap select{
+      width:100%; padding:10px 12px; border-radius:10px; border:1px solid rgba(255,255,255,0.04);
+      background: rgba(255,255,255,0.03); color:var(--text); font-size:14px;
+    }
+    textarea{min-height:100px; resize:vertical}
+    .grid{display:grid; grid-template-columns: repeat(2,1fr); gap:12px}
+    .full{grid-column:1/-1}
+    .row{display:flex;gap:10px;align-items:center}
+    .btn{background:linear-gradient(90deg,var(--accent-2),var(--accent)); color:white;padding:10px 14px;border-radius:10px;border:0;cursor:pointer;font-weight:700}
+    .btn.ghost{background:transparent;border:1px solid rgba(255,255,255,0.04);color:var(--text)}
+    .muted{color:var(--muted)}
+    .small{font-size:13px}
+    .specs-list{display:flex;flex-direction:column;gap:8px}
+    .spec-row{display:flex;gap:8px}
+    .spec-row input{flex:1}
+    .spec-row button{padding:8px;border-radius:8px;border:0;background:rgba(255,255,255,0.03);color:var(--muted);cursor:pointer}
+
+    /* image uploader */
+    .images-wrap{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+    .image-preview{width:120px;height:84px;border-radius:8px;overflow:hidden;position:relative;border:1px solid rgba(255,255,255,0.04);background:#070507;display:flex;align-items:center;justify-content:center}
+    .image-preview img{width:100%;height:100%;object-fit:cover;display:block}
+    .image-preview .remove{position:absolute;right:6px;top:6px;background:rgba(0,0,0,0.5);border-radius:6px;padding:4px;cursor:pointer;color:white;border:0}
+    .image-actions{display:flex;gap:8px;margin-top:8px;align-items:center}
+
+    /* fancy select wrapper (новый стиль выпадающего списка) */
+    .select-wrap{position:relative;display:inline-block;width:100%}
+    .select-wrap select{
+      padding-right:40px;
+      background: linear-gradient(90deg, rgba(127,76,255,0.12), rgba(145,70,255,0.08));
+      border: 1px solid rgba(145,70,255,0.14);
+      color:var(--text);
+    }
+    .select-wrap::after{
+      content: "";
+      position:absolute;
+      right:12px;
+      top:50%;
+      transform:translateY(-50%) rotate(45deg);
+      width:10px;height:10px;
+      border-right:2px solid rgba(255,255,255,0.8);
+      border-bottom:2px solid rgba(255,255,255,0.8);
+      pointer-events:none;
+      opacity:0.95;
+    }
+
+    /* products list */
+    .products-list{display:flex;flex-direction:column;gap:8px}
+    .prod-item{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px;border-radius:10px;border:1px solid rgba(255,255,255,0.03);background:linear-gradient(180deg,rgba(255,255,255,0.01),transparent)}
+    .prod-meta{display:flex;gap:12px;align-items:center}
+    .prod-meta img{width:64px;height:44px;object-fit:cover;border-radius:6px}
+
+    @media (max-width:820px){
+      .grid{grid-template-columns:1fr}
+      .image-preview{width:100px;height:72px}
+      .prod-meta{flex-direction:column;align-items:flex-start}
+    }
+
+    .note{font-size:13px;color:var(--muted);margin-top:6px}
+    .controls{display:flex;gap:8px;flex-wrap:wrap}
+
+    /* ----- Стили для окна входа ----- */
+    #auth-screen {
+      max-width: 400px;
+      margin: 100px auto 0;
+      background: var(--panel);
+      padding: 30px;
+      border-radius: 20px;
+      border: 1px solid rgba(145,70,255,0.15);
+      text-align: center;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.6);
+    }
+    #auth-screen h2 {
+      margin-top: 0;
+    }
+    #auth-screen input {
+      margin: 15px 0;
+      background: rgba(255,255,255,0.03);
+      border: 1px solid rgba(255,255,255,0.1);
+      color: white;
+      padding: 12px;
+      border-radius: 10px;
+      width: 100%;
+      font-size: 16px;
+      text-align: center;
+    }
+    #auth-screen .error {
+      color: #ff6b6b;
+      font-size: 14px;
+      margin-top: 8px;
+    }
+    #logout-btn {
+      margin-left: 15px;
+      background: transparent;
+      border: 1px solid rgba(255,255,255,0.2);
+      color: white;
+      padding: 5px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <!-- Экран входа -->
+  <div id="auth-screen">
+    <h2>🔐 Доступ к админ-панели</h2>
+    <p class="muted">Введите пароль для продолжения</p>
+    <input type="password" id="password-input" placeholder="Пароль" />
+    <button id="login-btn" class="btn">Войти</button>
+    <div id="login-error" class="error"></div>
+  </div>
+
+  <!-- Основной контент (скрыт до входа) -->
+  <div id="app" style="display: none;">
+    <div class="container">
+      <div style="display: flex; justify-content: space-between; align-items: center;">
+        <h1>Admin — Управление товарами</h1>
+        <button id="logout-btn" class="btn ghost">Выйти</button>
+      </div>
+
+      <div class="panel" style="display:flex;justify-content:space-between;align-items:center">
+        <div class="muted small">Изменения сохраняются в <code>localStorage.custom_products</code>. Также выполняется попытка отправки на <code>/api/products</code> (best-effort).</div>
+        <div style="display:flex;gap:8px">
+          <button id="btnNew" class="btn ghost">Новый товар</button>
+          <button id="btnSave" class="btn">Сохранить</button>
+        </div>
+      </div>
+
+      <!-- Список добавленных товаров -->
+      <div class="panel">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div style="font-weight:700">Локально добавленные товары</div>
+          <div class="muted small">Отсюда можно редактировать или удалять записи</div>
+        </div>
+
+        <div id="productsList" class="products-list" style="margin-top:12px">
+          <!-- элементы заполнит JS -->
+        </div>
+
+        <div id="noLocal" class="muted" style="margin-top:8px;display:none">Пока нет локально добавленных продуктов.</div>
+      </div>
+
+      <!-- Форма -->
+      <form id="productForm" class="panel" onsubmit="return false;">
+        <div class="grid">
+          <div>
+            <label for="name">Название</label>
+            <input id="name" type="text" required />
+          </div>
+
+          <div>
+            <label for="price">Цена (₽)</label>
+            <input id="price" type="number" min="0" required />
+          </div>
+
+          <div>
+            <label for="category">Категория</label>
+            <div class="select-wrap">
+              <select id="category">
+                <option value="keyboards">Клавиатуры</option>
+                <option value="mice">Мышки</option>
+                <option value="cameras">Камеры</option>
+                <option value="light">Свет</option>
+                <option value="microphones">Микрофоны</option>
+                <option value="mats">Коврики</option>
+                <option value="headphones">Наушники</option>
+                <option value="accessories">Аксессуары</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label for="brand">Бренд</label>
+            <input id="brand" type="text" />
+          </div>
+
+          <div style="display:flex;gap:8px;align-items:center">
+            <div style="flex:1">
+              <label for="tag">Метка (tag)</label>
+              <input id="tag" type="text" placeholder="Например: Хит, Новинка, Премиум" />
+            </div>
+            <div style="width:160px">
+              <label for="available">В наличии</label>
+              <div class="row">
+                <input id="available" type="checkbox" style="transform:scale(1.2)" />
+                <div class="muted small">Отметьте, если товар доступен</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="full">
+            <label for="desc">Краткое описание</label>
+            <input id="desc" type="text" />
+          </div>
+
+          <div class="full">
+            <label for="longDesc">Полное описание</label>
+            <textarea id="longDesc"></textarea>
+          </div>
+
+          <!-- technical specs (editable) -->
+          <div class="full">
+            <label>Технические характеристики (редактируемые)</label>
+            <div class="specs-list" id="specsList">
+              <!-- строки добавляются скриптом -->
+            </div>
+            <div style="margin-top:8px">
+              <button id="addSpec" class="btn ghost" type="button">Добавить характеристику</button>
+              <div class="note">Характеристики сохраняются как массив <code>specs: [{k,v}, ...]</code>.</div>
+            </div>
+          </div>
+
+          <!-- images -->
+          <div class="full">
+            <label>Фотографии товара</label>
+            <div class="image-actions">
+              <input id="fileInput" type="file" accept="image/*" multiple />
+              <input id="urlInput" type="text" placeholder="Вставьте URL изображения и нажмите Add" style="flex:1" />
+              <button id="addUrlBtn" class="btn ghost" type="button">Add</button>
+            </div>
+            <div class="images-wrap" id="imagesWrap"></div>
+            <div class="note">Можно загружать файлы (они сохраняются как data:URI в localStorage) или добавлять внешние URL. Первая картинка станет <code>thumb</code>.</div>
+          </div>
+
+          <div class="full">
+            <label for="productId">ID товара (если редактируете)</label>
+            <input id="productId" type="text" placeholder="Оставьте пустым для авто-генерации" />
+            <div class="note">Если ID совпадает с существующим — произойдёт обновление товара.</div>
+          </div>
+        </div>
+
+        <div style="margin-top:12px;display:flex;gap:8px;align-items:center">
+          <button id="btnSave2" class="btn">Сохранить товар</button>
+          <button id="btnExport" class="btn ghost" type="button">Экспорт custom_products (JSON)</button>
+          <button id="btnClearLocal" class="btn ghost" type="button">Очистить custom_products</button>
+        </div>
+      </form>
+
+      <div id="msg" class="muted small" style="margin-top:10px"></div>
+    </div>
+  </div>
+
+  <script>
+    // ==================== АУТЕНТИФИКАЦИЯ ====================
+    const CORRECT_PASSWORD = 'streamadmin'; // ← Установите свой пароль
+
+    const authScreen = document.getElementById('auth-screen');
+    const appDiv = document.getElementById('app');
+    const passwordInput = document.getElementById('password-input');
+    const loginBtn = document.getElementById('login-btn');
+    const loginError = document.getElementById('login-error');
+    const logoutBtn = document.getElementById('logout-btn');
+
+    function checkAuth() {
+      if (localStorage.getItem('admin_authenticated') === 'true') {
+        showApp();
+      } else {
+        showLogin();
+      }
+    }
+
+    function showApp() {
+      authScreen.style.display = 'none';
+      appDiv.style.display = '';
+    }
+
+    function showLogin() {
+      authScreen.style.display = '';
+      appDiv.style.display = 'none';
+      localStorage.removeItem('admin_authenticated');
+      passwordInput.value = '';
+      loginError.textContent = '';
+    }
+
+    loginBtn.addEventListener('click', () => {
+      if (passwordInput.value === CORRECT_PASSWORD) {
+        localStorage.setItem('admin_authenticated', 'true');
+        showApp();
+      } else {
+        loginError.textContent = 'Неверный пароль';
+        passwordInput.value = '';
+      }
+    });
+
+    passwordInput.addEventListener('keypress', (e) => {
+      if (e.key === 'Enter') loginBtn.click();
+    });
+
+    logoutBtn.addEventListener('click', () => {
+      showLogin();
+    });
+
+    checkAuth(); // Проверка при загрузке
+
+    // ==================== ОСТАЛЬНОЙ СКРИПТ (полный исходный код) ====================
+    (function(){
+      const productsListEl = document.getElementById('productsList');
+      const noLocal = document.getElementById('noLocal');
+      const form = document.getElementById('productForm');
+      const idInput = document.getElementById('productId');
+      const nameInput = document.getElementById('name');
+      const priceInput = document.getElementById('price');
+      const categoryInput = document.getElementById('category');
+      const brandInput = document.getElementById('brand');
+      const tagInput = document.getElementById('tag');
+      const availableInput = document.getElementById('available');
+      const descInput = document.getElementById('desc');
+      const longDescInput = document.getElementById('longDesc');
+      const specsList = document.getElementById('specsList');
+      const addSpecBtn = document.getElementById('addSpec');
+      const fileInput = document.getElementById('fileInput');
+      const urlInput = document.getElementById('urlInput');
+      const addUrlBtn = document.getElementById('addUrlBtn');
+      const imagesWrap = document.getElementById('imagesWrap');
+      const btnSave = document.getElementById('btnSave');
+      const btnSave2 = document.getElementById('btnSave2');
+      const btnNew = document.getElementById('btnNew');
+      const btnExport = document.getElementById('btnExport');
+      const btnClearLocal = document.getElementById('btnClearLocal');
+      const msg = document.getElementById('msg');
+
+      let images = [];
+      let specs = [];
+
+      function loadCustomProducts(){
+        try{
+          const raw = localStorage.getItem('custom_products') || '[]';
+          const arr = JSON.parse(raw);
+          return Array.isArray(arr) ? arr : [];
+        }catch(e){ return []; }
+      }
+      function saveCustomProducts(list){
+        try{
+          localStorage.setItem('custom_products', JSON.stringify(list));
+          localStorage.setItem('__products_last_update__', Date.now().toString());
+          window.dispatchEvent(new Event('products:updated'));
+        }catch(e){ console.error(e) }
+      }
+      function setMsg(t, isError=false){
+        msg.textContent = t;
+        msg.style.color = isError ? '#ff9aa2' : 'var(--muted)';
+      }
+
+      // render local products list
+      function renderLocalProducts(){
+        const arr = loadCustomProducts();
+        productsListEl.innerHTML = '';
+        if(arr.length === 0){
+          noLocal.style.display = '';
+          return;
+        } else noLocal.style.display = 'none';
+
+        // reverse to show newest first
+        arr.slice().reverse().forEach(p=>{
+          const div = document.createElement('div');
+          div.className = 'prod-item';
+          div.innerHTML = `
+            <div class="prod-meta">
+              <img src="${escapeAttr((p.images && p.images[0]) || p.thumb || 'placeholder.png')}" alt="">
+              <div>
+                <div style="font-weight:700">${escapeHtml(p.name||'—')}</div>
+                <div class="muted small">${escapeHtml(p.brand||'')} · ${escapeHtml(p.category||'')}</div>
+              </div>
+            </div>
+            <div style="display:flex;gap:8px;align-items:center">
+              <div class="muted" style="min-width:110px;text-align:right;font-weight:800">${Number(p.price||0).toLocaleString()} ₽</div>
+              <button class="btn ghost btn-edit" data-id="${p.id}">Редактировать</button>
+              <button class="btn ghost btn-delete" data-id="${p.id}">Удалить</button>
+            </div>
+          `;
+          productsListEl.appendChild(div);
+        });
+
+        // attach handlers
+        productsListEl.querySelectorAll('.btn-edit').forEach(b=>{
+          b.addEventListener('click', ()=> {
+            const id = b.dataset.id;
+            loadProductIntoForm(id);
+            window.scrollTo({top:0, behavior:'smooth'});
+          });
+        });
+        productsListEl.querySelectorAll('.btn-delete').forEach(b=>{
+          b.addEventListener('click', async ()=>{
+            const id = b.dataset.id;
+            if(!confirm('Удалить продукт локально (и на сервере, если доступен)?')) return;
+            let list = loadCustomProducts();
+            list = list.filter(x => String(x.id) !== String(id));
+            saveCustomProducts(list);
+            // try server delete
+            try {
+              await fetch('/api/products/' + encodeURIComponent(id), { method: 'DELETE' });
+            } catch(e){}
+            renderLocalProducts();
+            setMsg('Товар удалён');
+          });
+        });
+      }
+
+      // render specs editor
+      function renderSpecs(){
+        specsList.innerHTML = '';
+        specs.forEach((s, idx) => {
+          const div = document.createElement('div');
+          div.className = 'spec-row';
+          div.innerHTML = `
+            <input data-idx="${idx}" class="spec-key" placeholder="Название" value="${escapeHtml(s.k||'')}" />
+            <input data-idx="${idx}" class="spec-val" placeholder="Значение" value="${escapeHtml(s.v||'')}" />
+            <button data-idx="${idx}" class="remove-spec" title="Удалить">✕</button>
+          `;
+          specsList.appendChild(div);
+        });
+        specsList.querySelectorAll('.remove-spec').forEach(b=>{
+          b.addEventListener('click', (e)=>{
+            const i = Number(b.dataset.idx);
+            specs.splice(i,1);
+            renderSpecs();
+          });
+        });
+        specsList.querySelectorAll('.spec-key').forEach(inp=>{
+          inp.addEventListener('input', ()=> specs[Number(inp.dataset.idx)].k = inp.value);
+        });
+        specsList.querySelectorAll('.spec-val').forEach(inp=>{
+          inp.addEventListener('input', ()=> specs[Number(inp.dataset.idx)].v = inp.value);
+        });
+      }
+
+      // images preview
+      function renderImages(){
+        imagesWrap.innerHTML = '';
+        images.forEach((src, i) => {
+          const box = document.createElement('div');
+          box.className = 'image-preview';
+          box.innerHTML = `<img src="${escapeAttr(src)}" alt="img-${i}" /><button class="remove" data-idx="${i}">✕</button>`;
+          imagesWrap.appendChild(box);
+        });
+        imagesWrap.querySelectorAll('.remove').forEach(b=>{
+          b.addEventListener('click', ()=> {
+            const i = Number(b.dataset.idx);
+            images.splice(i,1);
+            renderImages();
+          });
+        });
+      }
+
+      // file->dataURL
+      async function filesToDataUrls(files){
+        const out = [];
+        for(const f of files){
+          out.push(await new Promise((res, rej) => {
+            const r = new FileReader();
+            r.onload = () => res(r.result);
+            r.onerror = rej;
+            r.readAsDataURL(f);
+          }));
+        }
+        return out;
+      }
+
+      addUrlBtn.addEventListener('click', ()=>{
+        const v = urlInput.value.trim();
+        if(!v){ setMsg('Введите URL', true); return; }
+        images.push(v);
+        urlInput.value = '';
+        renderImages();
+      });
+
+      fileInput.addEventListener('change', async (e)=>{
+        const f = Array.from(e.target.files || []);
+        if(f.length === 0) return;
+        setMsg('Чтение файлов...');
+        try{
+          const data = await filesToDataUrls(f);
+          images = images.concat(data);
+          renderImages();
+        }catch(err){
+          console.error(err); setMsg('Ошибка чтения файлов', true);
+        } finally { fileInput.value = ''; setMsg(''); }
+      });
+
+      addSpecBtn.addEventListener('click', ()=> {
+        specs.push({k:'', v:''});
+        renderSpecs();
+      });
+
+      function generateId(){
+        return Date.now() % 100000000;
+      }
+
+      function collectProductFromForm(){
+        const idVal = idInput.value.trim();
+        const id = idVal ? idVal : generateId();
+        const name = nameInput.value.trim();
+        const price = Number(priceInput.value) || 0;
+        const category = categoryInput.value || '';
+        const brand = brandInput.value.trim();
+        const tag = tagInput.value.trim();
+        const available = !!availableInput.checked;
+        const desc = descInput.value.trim();
+        const longDesc = longDescInput.value.trim();
+        const cleanedSpecs = specs.filter(s => (String(s.k||'').trim() !== '' || String(s.v||'').trim() !== '')).map(s=>({k: String(s.k||''), v: String(s.v||'')}));
+        const imgs = images.slice();
+        const thumb = imgs.length ? imgs[0] : '';
+        return {
+          id: Number(id),
+          name,
+          price,
+          category,
+          brand,
+          tag,
+          available,
+          desc,
+          longDesc,
+          specs: cleanedSpecs,
+          images: imgs,
+          thumb
+        };
+      }
+
+      async function saveProduct(){
+        const prod = collectProductFromForm();
+        if(!prod.name){ setMsg('Введите название товара', true); return; }
+        let list = loadCustomProducts();
+        const idx = list.findIndex(x => Number(x.id) === Number(prod.id));
+        if(idx >= 0) list[idx] = prod; else list.push(prod);
+        saveCustomProducts(list);
+        renderLocalProducts();
+        setMsg('Товар сохранён локально. Попытка отправки на сервер...');
+        try{
+          const method = (idx>=0) ? 'PUT' : 'POST';
+          const r = await fetch('/api/products' , { method, headers:{'Content-Type':'application/json'}, body: JSON.stringify(prod) });
+          if(r.ok) setMsg('Товар сохранён на сервере и локально');
+          else setMsg('Сервер вернул ошибку — товар сохранён локально', true);
+        }catch(e){
+          setMsg('Сервер недоступен — товар сохранён локально');
+        }
+      }
+
+      async function loadProductIntoForm(id){
+        if(!id) return;
+        // search local
+        const local = loadCustomProducts().find(p => String(p.id) === String(id));
+        if(local){
+          fillForm(local);
+          return;
+        }
+        // try products.json
+        try {
+          const r = await fetch('products.json', {cache:'no-store'});
+          if(r.ok){
+            const arr = await r.json();
+            const found = (arr||[]).find(p => String(p.id) === String(id));
+            if(found){ fillForm(found); return; }
+          }
+        } catch(e){}
+        // try server
+        try {
+          const r = await fetch('/api/products/' + encodeURIComponent(id), {cache:'no-store'});
+          if(r.ok){
+            const p = await r.json();
+            fillForm(p);
+            return;
+          }
+        } catch(e){}
+        setMsg('Товар с таким ID не найден', true);
+      }
+
+      function fillForm(prod){
+        idInput.value = prod.id || '';
+        nameInput.value = prod.name || '';
+        priceInput.value = prod.price || 0;
+        categoryInput.value = prod.category || 'keyboards';
+        brandInput.value = prod.brand || '';
+        tagInput.value = prod.tag || '';
+        availableInput.checked = !!prod.available;
+        descInput.value = prod.desc || '';
+        longDescInput.value = prod.longDesc || prod.long_desc || prod.description || '';
+        specs = Array.isArray(prod.specs) ? prod.specs.map(s=>({k:s.k||'', v:s.v||''})) : [];
+        images = Array.isArray(prod.images) ? prod.images.slice() : (prod.thumb ? [prod.thumb] : []);
+        renderSpecs(); renderImages();
+        setMsg('Товар загружен в форму');
+      }
+
+      function newProduct(){
+        idInput.value = '';
+        nameInput.value = '';
+        priceInput.value = '';
+        categoryInput.value = 'keyboards';
+        brandInput.value = '';
+        tagInput.value = '';
+        availableInput.checked = false;
+        descInput.value = '';
+        longDescInput.value = '';
+        specs = [];
+        images = [];
+        renderSpecs(); renderImages();
+        setMsg('Новый товар (пустая форма)');
+      }
+
+      btnSave.addEventListener('click', saveProduct);
+      btnSave2.addEventListener('click', saveProduct);
+      btnNew.addEventListener('click', newProduct);
+      btnExport.addEventListener('click', ()=>{
+        const data = loadCustomProducts();
+        const blob = new Blob([JSON.stringify(data, null, 2)], {type:'application/json;charset=utf-8'});
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url; a.download = 'custom_products.json'; document.body.appendChild(a); a.click(); a.remove();
+        URL.revokeObjectURL(url);
+      });
+      btnClearLocal.addEventListener('click', ()=>{
+        if(!confirm('Удалить все локально сохранённые custom_products?')) return;
+        localStorage.removeItem('custom_products');
+        localStorage.setItem('__products_last_update__', Date.now().toString());
+        window.dispatchEvent(new Event('products:updated'));
+        renderLocalProducts();
+        setMsg('custom_products удалён');
+      });
+
+      // helper escape
+      function escapeHtml(s){ if(s==null) return ''; return String(s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+      function escapeAttr(s){ return escapeHtml(s).replace(/"/g,'&quot;'); }
+      window.escapeHtml = escapeHtml;
+      window.escapeAttr = escapeAttr;
+
+      // init: render list and maybe load id from URL
+      (function init(){
+        renderLocalProducts();
+        const qs = new URLSearchParams(location.search);
+        const id = qs.get('id');
+        if(id) loadProductIntoForm(id);
+      })();
+
+      // listen for external updates (other tabs)
+      window.addEventListener('storage', (e)=>{
+        if(e.key === '__products_last_update__') renderLocalProducts();
+      });
+
+    })();
+  </script>
+</body>
+</html>
